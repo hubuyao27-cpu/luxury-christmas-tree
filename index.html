@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="交互式 3D 粒子圣诞树：6.5 秒星尘汇聚开场、极光流星雨、双螺旋流光丝带、3D 物理烟花、拍立得照片墙、AI 手势控制与定制祝福卡。" />
+    <meta name="theme-color" content="#030a08" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Merry Christmas · 奢华星河 3D 圣诞树" />
+    <meta property="og:description" content="打开即看星辰汇聚成树的 3D 冬日奇境：可放烟花、挂拍立得照片、听圣诞八音盒、定制专属祝福链接。" />
+    <title>奢华星河 3D 圣诞树 · Luxury Christmas Tree</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 40,22 60,24 45,37 49,56 32,46 15,56 19,37 4,24 24,22' fill='%23f2c96b'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main id="scene-root" class="scene-root" aria-label="交互式 3D 粒子圣诞树画布"></main>
+
+    <!-- Full-page drag & drop photo overlay -->
+    <div id="drop-overlay" class="drop-overlay" hidden aria-hidden="true">
+      <div class="drop-overlay-card">
+        <span class="drop-icon">✦</span>
+        <p class="drop-title">松开即可将照片制成拍立得挂上圣诞树</p>
+        <p class="drop-sub">支持 JPG / PNG / WebP（最多同时添加 12 张）</p>
+      </div>
+    </div>
+
+    <!-- Ambient Header Overlay -->
+    <header id="hud-header" class="hud-header">
+      <div class="brand-block">
+        <p class="eyebrow">GRAND WINTER EDITION · 2026</p>
+        <h1 id="hero-title" class="hero-title">Merry Christmas</h1>
+        <p id="hero-subtitle" class="hero-subtitle">To: 挚友与所爱之人 · 点击树上拍立得查看回忆</p>
+      </div>
+      <div class="header-actions">
+        <div id="track-pill" class="track-pill" hidden>
+          <span class="track-dot" aria-hidden="true"></span>
+          <span id="track-name" class="track-name">We Wish You a Merry Christmas</span>
+          <button id="btn-next-song" type="button" class="mini-icon-btn" title="切换下一首圣诞曲目" aria-label="切换下一首圣诞曲目">⏭</button>
+        </div>
+        <button id="btn-replay-intro" type="button" class="glass-chip" title="重播 6.5 秒星辰汇聚开场动画 (快捷键 R)">
+          ✦ 重播开场
+        </button>
+        <button id="btn-camera-preset" type="button" class="glass-chip" title="切换电影运镜机位 (快捷键 V)">
+          运镜 · 经典全景
+        </button>
+        <button id="btn-zen-mode" type="button" class="glass-chip" title="隐藏界面，纯净观赏 (快捷键 H)">
+          纯净观赏
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Feedback -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Bottom Floating Luxury Dock -->
+    <nav id="hud-dock" class="hud-dock" aria-label="圣诞树主控制栏">
+      <button id="btn-morph" type="button" class="dock-btn dock-btn-primary" title="切换圣诞树与星河形态 (空格键)">
+        <span class="btn-icon" aria-hidden="true">✦</span>
+        <span id="btn-morph-label">星河散落</span>
+      </button>
+
+      <div class="dock-divider" aria-hidden="true"></div>
+
+      <div class="theme-switcher" role="group" aria-label="配色主题切换">
+        <button type="button" class="theme-dot is-active" data-theme="emerald-gold" title="鎏金祖母绿 (1)" aria-label="切换到鎏金祖母绿主题"></button>
+        <button type="button" class="theme-dot" data-theme="aurora-ice" title="冰雪极光星河 (2)" aria-label="切换到冰雪极光星河主题"></button>
+        <button type="button" class="theme-dot" data-theme="classic-warm" title="经典暖冬红金 (3)" aria-label="切换到经典暖冬红金主题"></button>
+      </div>
+
+      <div class="dock-divider" aria-hidden="true"></div>
+
+      <button id="btn-firework" type="button" class="dock-btn" title="在夜空燃放 3D 物理烟花，亦可双击夜空定点发射 (快捷键 F)">
+        <span class="btn-icon" aria-hidden="true">🎆</span>
+        <span>烟花</span>
+      </button>
+
+      <button id="btn-music" type="button" class="dock-btn" title="播放或暂停内置圣诞八音盒 (快捷键 M)">
+        <span class="btn-icon" aria-hidden="true">♪</span>
+        <span id="btn-music-label">圣诞音乐</span>
+      </button>
+
+      <button id="btn-upload-photo" type="button" class="dock-btn" title="上传自定义照片制成拍立得挂上树">
+        <span class="btn-icon" aria-hidden="true">🖼</span>
+        <span>挂照片</span>
+      </button>
+
+      <button id="btn-gesture" type="button" class="dock-btn" title="按需开启摄像头 MediaPipe AI 手势控制">
+        <span class="btn-icon" aria-hidden="true">✋</span>
+        <span id="btn-gesture-label">手势控制</span>
+      </button>
+
+      <button id="btn-greeting" type="button" class="dock-btn" title="打开与定制圣诞祝福卡片">
+        <span class="btn-icon" aria-hidden="true">✉</span>
+        <span>祝福卡</span>
+      </button>
+
+      <button
+        id="btn-tuning"
+        type="button"
+        class="dock-btn"
+        popovertarget="tuning-drawer"
+        title="实时调节粒子密度、辉光、飘雪与转速"
+      >
+        <span class="btn-icon" aria-hidden="true">⚙</span>
+        <span>调参</span>
+      </button>
+
+      <button id="btn-pause" type="button" class="dock-btn" title="暂停或恢复场景动画">
+        <span id="btn-pause-icon" class="btn-icon" aria-hidden="true">⏸</span>
+        <span id="btn-pause-label">暂停动画</span>
+      </button>
+    </nav>
+
+    <!-- Subtle Skip Intro chip shown only during Cosmic Genesis Intro -->
+    <button id="btn-skip-intro" type="button" class="skip-intro-btn" hidden>
+      跳过开场 ⏭
+    </button>
+
+    <!-- Floating restore button shown only in Zen mode -->
+    <button id="btn-restore-hud" type="button" class="restore-hud-btn" hidden title="恢复界面 (快捷键 H)">
+      显示控制栏
+    </button>
+
+    <!-- Hidden file inputs -->
+    <input id="input-photo-files" type="file" accept="image/*" multiple hidden />
+    <input id="input-audio-file" type="file" accept="audio/*" hidden />
+
+    <!-- Webcam Gesture PiP Preview (Visible only while gesture tracking is active) -->
+    <aside id="gesture-pip" class="gesture-pip" hidden aria-label="手势识别预览">
+      <div class="pip-stage">
+        <video id="gesture-video" class="pip-video" playsinline muted></video>
+        <canvas id="gesture-canvas" class="pip-canvas" width="240" height="180"></canvas>
+      </div>
+      <p id="gesture-hint" class="pip-hint">张手星河 · 握拳成树 · 捏合切图</p>
+    </aside>
+
+    <!-- Non-modal Real-time Tuning Inspector (Native Top-Layer Popover Dialog) -->
+    <dialog id="tuning-drawer" popover="manual" class="tuning-drawer" aria-labelledby="tuning-title">
+      <div class="drawer-header">
+        <h2 id="tuning-title" class="drawer-title">视觉与光影调参</h2>
+        <button
+          type="button"
+          class="icon-close-btn"
+          popovertarget="tuning-drawer"
+          popovertargetaction="hide"
+          aria-label="关闭调参面板"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <label class="slider-field">
+          <div class="slider-meta">
+            <span>树体 ↔ 星河形变</span>
+            <output id="val-morph">0%</output>
+          </div>
+          <input id="range-morph" type="range" min="0" max="1" step="0.01" value="0" />
+        </label>
+
+        <label class="slider-field">
+          <div class="slider-meta">
+            <span>粒子密度</span>
+            <output id="val-density">100%</output>
+          </div>
+          <input id="range-density" type="range" min="0.25" max="1" step="0.05" value="1" />
+        </label>
+
+        <label class="slider-field">
+          <div class="slider-meta">
+            <span>粒子光点尺寸</span>
+            <output id="val-scale">1.0x</output>
+          </div>
+          <input id="range-scale" type="range" min="0.6" max="1.6" step="0.05" value="1" />
+        </label>
+
+        <label class="slider-field">
+          <div class="slider-meta">
+            <span>电影辉光强度 (Bloom)</span>
+            <output id="val-bloom">0.56</output>
+          </div>
+          <input id="range-bloom" type="range" min="0.1" max="1.4" step="0.02" value="0.56" />
+        </label>
+
+        <label class="slider-field">
+          <div class="slider-meta">
+            <span>极光天幕亮度</span>
+            <output id="val-aurora">100%</output>
+          </div>
+          <input id="range-aurora" type="range" min="0" max="1.8" step="0.05" value="1" />
+        </label>
+
+        <label class="toggle-field">
+          <span>自动夜空烟花秀</span>
+          <input id="toggle-auto-fireworks" type="checkbox" />
+        </label>
+
+        <label class="slider-field">
+          <div class="slider-meta">
+            <span>飘雪密度</span>
+            <output id="val-snow-density">78%</output>
+          </div>
+          <input id="range-snow-density" type="range" min="0" max="1" step="0.05" value="0.78" />
+        </label>
+
+        <label class="slider-field">
+          <div class="slider-meta">
+            <span>飘雪下落速度</span>
+            <output id="val-snow-speed">1.0x</output>
+          </div>
+          <input id="range-snow-speed" type="range" min="0.2" max="2.5" step="0.1" value="1" />
+        </label>
+
+        <label class="slider-field">
+          <div class="slider-meta">
+            <span>自动旋转速度</span>
+            <output id="val-rotate">0.34</output>
+          </div>
+          <input id="range-rotate" type="range" min="0" max="1.2" step="0.04" value="0.34" />
+        </label>
+
+        <div class="drawer-actions">
+          <button id="btn-upload-audio" type="button" class="secondary-btn">导入本地音频 (MP3/WAV)</button>
+          <button id="btn-reset-view" type="button" class="secondary-btn">重置视角与默认参数</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Native Modal Dialog: Custom Greeting Card & Share Link -->
+    <dialog id="greeting-dialog" closedby="any" class="luxury-modal" aria-labelledby="greeting-dialog-title">
+      <div class="modal-header">
+        <h1 id="greeting-dialog-title" class="modal-title">冬日祝福卡片</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-close-btn" aria-label="关闭祝福卡片">✕</button>
+        </form>
+      </div>
+
+      <div class="greeting-preview">
+        <p id="card-preview-to" class="card-to">Dear 挚友与所爱之人,</p>
+        <p id="card-preview-msg" class="card-msg">愿星河万顷落入你的眼眸，愿新岁平安喜乐、万事顺遂。</p>
+        <p id="card-preview-from" class="card-from">—— 冬日星河来信</p>
+      </div>
+
+      <form id="greeting-form" class="modal-form">
+        <div class="form-row">
+          <label class="input-field">
+            <span>圣诞主标题</span>
+            <input id="field-title" type="text" maxlength="48" autofocus />
+          </label>
+          <label class="input-field">
+            <span>收件人 (To)</span>
+            <input id="field-to" type="text" maxlength="32" />
+          </label>
+        </div>
+        <label class="input-field">
+          <span>祝福正文</span>
+          <textarea id="field-msg" rows="3" maxlength="200"></textarea>
+        </label>
+        <label class="input-field">
+          <span>署名 (From)</span>
+          <input id="field-from" type="text" maxlength="32" />
+        </label>
+        <div class="modal-footer">
+          <button id="btn-copy-share" type="button" class="secondary-btn">复制专属分享链接</button>
+          <button type="submit" class="primary-btn">应用到圣诞树</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Native Modal Dialog: Polaroid Lightbox & Caption Editor -->
+    <dialog id="photo-dialog" closedby="any" class="luxury-modal photo-modal" aria-labelledby="photo-dialog-title">
+      <div class="modal-header">
+        <h1 id="photo-dialog-title" class="modal-title">拍立得记忆</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-close-btn" aria-label="关闭照片预览">✕</button>
+        </form>
+      </div>
+
+      <div class="photo-stage">
+        <img id="photo-preview-img" class="photo-preview-img" alt="拍立得照片预览" />
+      </div>
+
+      <form id="photo-caption-form" class="modal-form">
+        <label class="input-field">
+          <span>修改拍立得寄语</span>
+          <input id="field-photo-caption" type="text" maxlength="24" autofocus />
+        </label>
+        <div class="modal-footer">
+          <button id="btn-delete-photo" type="button" class="danger-btn">移出照片墙</button>
+          <div class="footer-right">
+            <a id="btn-download-photo" class="secondary-btn" download="christmas-polaroid.png">保存卡片</a>
+            <button type="submit" class="primary-btn">更新寄语</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
